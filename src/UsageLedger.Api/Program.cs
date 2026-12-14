@@ -1,6 +1,7 @@
 using UsageLedger.BuildingBlocks.Messaging;
 using UsageLedger.BuildingBlocks.Modules;
 using UsageLedger.BuildingBlocks.Storage;
+using UsageLedger.Modules.Metering;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,7 +27,10 @@ builder.Services
 
 builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(15));
 
-IModule[] modules = [];
+IModule[] modules =
+[
+    new MeteringModule()
+];
 
 foreach (var module in modules)
 {

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\UsageLedger.BuildingBlocks\UsageLedger.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\UsageLedger.Modules.Metering.Contracts\UsageLedger.Modules.Metering.Contracts.csproj" />
+  </ItemGroup>
+</Project>

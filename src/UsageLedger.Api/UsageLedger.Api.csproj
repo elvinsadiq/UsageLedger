@@ -4,5 +4,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\UsageLedger.BuildingBlocks\UsageLedger.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\Modules\Metering\UsageLedger.Modules.Metering\UsageLedger.Modules.Metering.csproj" />
   </ItemGroup>
 </Project>
