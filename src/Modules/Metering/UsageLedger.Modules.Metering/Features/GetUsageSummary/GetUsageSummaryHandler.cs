@@ -12,25 +12,29 @@ internal sealed class GetUsageSummaryHandler(MeteringDbContext dbContext)
         GetUsageSummaryQuery query,
         CancellationToken cancellationToken)
     {
-        var events = await dbContext.UsageEvents
-            .AsNoTracking()
-            .Where(x => x.TenantId == query.TenantId)
-            .ToListAsync(cancellationToken);
+        var fromUtc = query.From.ToUniversalTime();
+        var toUtc = query.To.ToUniversalTime();
+        var fromTicks = fromUtc.UtcTicks;
+        var toTicks = toUtc.UtcTicks;
 
-        var metrics = events
-            .Where(x => x.OccurredAt >= query.From && x.OccurredAt < query.To)
-            .GroupBy(x => x.MetricCode, StringComparer.Ordinal)
+        // Filter and aggregate via integer UTC ticks so SQLite uses the composite index directly.
+        var metrics = await dbContext.UsageEvents
+            .AsNoTracking()
+            .Where(x => x.TenantId == query.TenantId
+                && x.OccurredAtUtcTicks >= fromTicks
+                && x.OccurredAtUtcTicks < toTicks)
+            .GroupBy(x => x.MetricCode)
+            .OrderBy(g => g.Key)
             .Select(g => new UsageMetricTotals(
                 g.Key,
                 g.Sum(x => x.Quantity),
                 g.Count()))
-            .OrderBy(x => x.MetricCode, StringComparer.Ordinal)
-            .ToList();
+            .ToListAsync(cancellationToken);
 
         return Result.Success(new UsageSummaryResponse(
             query.TenantId,
-            query.From.ToUniversalTime(),
-            query.To.ToUniversalTime(),
+            fromUtc,
+            toUtc,
             metrics));
     }
 }

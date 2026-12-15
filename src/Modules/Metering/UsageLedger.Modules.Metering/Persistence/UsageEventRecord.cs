@@ -14,5 +14,7 @@ internal sealed class UsageEventRecord
 
     public DateTimeOffset OccurredAt { get; init; }
 
+    public long OccurredAtUtcTicks { get; init; }
+
     public DateTimeOffset RecordedAtUtc { get; init; }
 }

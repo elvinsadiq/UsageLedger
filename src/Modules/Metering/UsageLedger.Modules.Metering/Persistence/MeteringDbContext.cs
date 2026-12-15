@@ -18,14 +18,15 @@ internal sealed class MeteringDbContext(DbContextOptions<MeteringDbContext> opti
             builder.Property(x => x.MetricCode).HasMaxLength(64).IsRequired();
             builder.Property(x => x.Quantity).IsRequired();
             builder.Property(x => x.OccurredAt).IsRequired();
+            builder.Property(x => x.OccurredAtUtcTicks).IsRequired();
             builder.Property(x => x.RecordedAtUtc).IsRequired();
 
             builder.HasIndex(x => x.IdempotencyKey)
                 .IsUnique()
                 .HasDatabaseName("IX_metering_usage_events_idempotency_key");
 
-            builder.HasIndex(x => new { x.TenantId, x.MetricCode, x.OccurredAt })
-                .HasDatabaseName("IX_metering_usage_events_tenant_metric_occurred_at");
+            builder.HasIndex(x => new { x.TenantId, x.OccurredAtUtcTicks, x.MetricCode })
+                .HasDatabaseName("IX_metering_usage_events_tenant_occurred_ticks_metric");
         });
     }
 }

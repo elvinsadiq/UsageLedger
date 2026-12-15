@@ -12,25 +12,38 @@ internal sealed class MeteringWindowReader(MeteringDbContext dbContext) : IMeter
         DateTimeOffset periodEndUtc,
         CancellationToken cancellationToken)
     {
-        var events = await dbContext.UsageEvents
-            .AsNoTracking()
-            .Where(x => x.TenantId == tenantId)
-            .ToListAsync(cancellationToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
 
-        var metrics = events
-            .Where(x => x.OccurredAt >= periodStartUtc && x.OccurredAt < periodEndUtc)
-            .GroupBy(x => x.MetricCode, StringComparer.Ordinal)
+        var startUtc = periodStartUtc.ToUniversalTime();
+        var endUtc = periodEndUtc.ToUniversalTime();
+
+        if (endUtc <= startUtc)
+        {
+            throw new ArgumentException(
+                "periodEndUtc must be greater than periodStartUtc.",
+                nameof(periodEndUtc));
+        }
+
+        var startTicks = startUtc.UtcTicks;
+        var endTicks = endUtc.UtcTicks;
+
+        var metrics = await dbContext.UsageEvents
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId
+                && x.OccurredAtUtcTicks >= startTicks
+                && x.OccurredAtUtcTicks < endTicks)
+            .GroupBy(x => x.MetricCode)
+            .OrderBy(g => g.Key)
             .Select(g => new BillableMetricSummary(
                 g.Key,
                 g.Sum(x => x.Quantity),
                 g.Count()))
-            .OrderBy(x => x.MetricCode, StringComparer.Ordinal)
-            .ToList();
+            .ToListAsync(cancellationToken);
 
         return new BillableWindowSummary(
             tenantId,
-            periodStartUtc.ToUniversalTime(),
-            periodEndUtc.ToUniversalTime(),
+            startUtc,
+            endUtc,
             metrics);
     }
 }

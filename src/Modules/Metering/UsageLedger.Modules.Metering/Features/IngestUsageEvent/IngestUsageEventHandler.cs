@@ -26,6 +26,8 @@ internal sealed class IngestUsageEventHandler(MeteringDbContext dbContext)
                 existing.RecordedAtUtc));
         }
 
+        var occurredAtUtc = command.OccurredAt.ToUniversalTime();
+
         var record = new UsageEventRecord
         {
             Id = Guid.NewGuid(),
@@ -33,7 +35,8 @@ internal sealed class IngestUsageEventHandler(MeteringDbContext dbContext)
             TenantId = command.TenantId,
             MetricCode = command.MetricCode,
             Quantity = command.Quantity,
-            OccurredAt = command.OccurredAt,
+            OccurredAt = occurredAtUtc,
+            OccurredAtUtcTicks = occurredAtUtc.UtcTicks,
             RecordedAtUtc = DateTimeOffset.UtcNow
         };
 

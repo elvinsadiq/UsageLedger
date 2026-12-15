@@ -40,7 +40,8 @@ public sealed class MeteringModule : IModule
         services.AddQuerySlice<
             GetUsageSummaryQuery,
             UsageSummaryResponse,
-            GetUsageSummaryHandler>();
+            GetUsageSummaryHandler,
+            GetUsageSummaryValidator>();
 
         services.AddScoped<IMeteringWindowReader, MeteringWindowReader>();
     }
