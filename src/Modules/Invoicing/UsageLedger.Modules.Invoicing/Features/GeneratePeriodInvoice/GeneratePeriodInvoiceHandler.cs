@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using UsageLedger.BuildingBlocks.Results;
 using UsageLedger.BuildingBlocks.Slices;
@@ -17,6 +18,22 @@ internal sealed class GeneratePeriodInvoiceHandler(
     {
         var startUtc = command.PeriodStart.ToUniversalTime();
         var endUtc = command.PeriodEnd.ToUniversalTime();
+        var startTicks = startUtc.UtcTicks;
+        var endTicks = endUtc.UtcTicks;
+
+        var duplicateExists = await dbContext.Invoices
+            .AsNoTracking()
+            .AnyAsync(
+                x => x.TenantId == command.TenantId
+                    && x.PeriodStartUtcTicks == startTicks
+                    && x.PeriodEndUtcTicks == endTicks
+                    && x.Status != InvoiceStatus.Void,
+                cancellationToken);
+
+        if (duplicateExists)
+        {
+            return Result.Failure<InvoiceResponse>(DuplicatePeriodError(command.TenantId, startUtc, endUtc));
+        }
 
         var summary = await meteringReader.ReadWindowAsync(
             command.TenantId,
@@ -105,8 +122,8 @@ internal sealed class GeneratePeriodInvoiceHandler(
             TenantId = command.TenantId,
             PeriodStartUtc = startUtc,
             PeriodEndUtc = endUtc,
-            PeriodStartUtcTicks = startUtc.UtcTicks,
-            PeriodEndUtcTicks = endUtc.UtcTicks,
+            PeriodStartUtcTicks = startTicks,
+            PeriodEndUtcTicks = endTicks,
             Currency = currencies[0],
             Status = InvoiceStatus.Draft,
             TotalAmountMinorUnits = totalAmount,
@@ -115,8 +132,23 @@ internal sealed class GeneratePeriodInvoiceHandler(
         invoice.Lines.AddRange(lines);
 
         dbContext.Invoices.Add(invoice);
-        await dbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteErrorCode: 19 })
+        {
+            // Concurrent request inserted an active invoice for the same billing window.
+            dbContext.ChangeTracker.Clear();
+            return Result.Failure<InvoiceResponse>(DuplicatePeriodError(command.TenantId, startUtc, endUtc));
+        }
 
         return Result.Success(invoice.ToResponse());
     }
+
+    private static Error DuplicatePeriodError(string tenantId, DateTimeOffset startUtc, DateTimeOffset endUtc) =>
+        Error.Conflict(
+            "invoicing.duplicate_period",
+            $"An active invoice already exists for tenant '{tenantId}' covering {startUtc:O} to {endUtc:O}.");
 }

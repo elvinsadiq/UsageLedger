@@ -46,6 +46,11 @@ internal sealed class InvoicingDbContext(DbContextOptions<InvoicingDbContext> op
             builder.HasIndex(x => new { x.TenantId, x.CreatedAtUtc })
                 .HasDatabaseName("IX_invoicing_invoices_tenant_created_at");
 
+            builder.HasIndex(x => new { x.TenantId, x.PeriodStartUtcTicks, x.PeriodEndUtcTicks })
+                .IsUnique()
+                .HasFilter($"Status <> {(int)InvoiceStatus.Void}")
+                .HasDatabaseName("IX_invoicing_invoices_tenant_period_active");
+
             builder.HasMany(x => x.Lines)
                 .WithOne()
                 .HasForeignKey(x => x.InvoiceId)
