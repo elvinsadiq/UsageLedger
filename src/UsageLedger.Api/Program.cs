@@ -1,6 +1,7 @@
 using UsageLedger.BuildingBlocks.Messaging;
 using UsageLedger.BuildingBlocks.Modules;
 using UsageLedger.BuildingBlocks.Storage;
+using UsageLedger.Modules.Invoicing;
 using UsageLedger.Modules.Metering;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+builder.Services.AddIntegrationMessaging();
 
 builder.Services
     .AddOptions<StorageOptions>()
@@ -29,7 +31,8 @@ builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = Tim
 
 IModule[] modules =
 [
-    new MeteringModule()
+    new MeteringModule(),
+    new InvoicingModule()
 ];
 
 foreach (var module in modules)

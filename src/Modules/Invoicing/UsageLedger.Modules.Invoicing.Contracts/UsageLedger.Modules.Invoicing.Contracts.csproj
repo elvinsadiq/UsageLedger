@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\UsageLedger.BuildingBlocks\UsageLedger.BuildingBlocks.csproj" />
+  </ItemGroup>
+</Project>

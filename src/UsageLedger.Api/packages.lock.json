@@ -108,6 +108,21 @@
       "usageledger.buildingblocks": {
         "type": "Project"
       },
+      "usageledger.modules.invoicing": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.15, )",
+          "UsageLedger.BuildingBlocks": "[1.0.0, )",
+          "UsageLedger.Modules.Invoicing.Contracts": "[1.0.0, )",
+          "UsageLedger.Modules.Metering.Contracts": "[1.0.0, )"
+        }
+      },
+      "usageledger.modules.invoicing.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "UsageLedger.BuildingBlocks": "[1.0.0, )"
+        }
+      },
       "usageledger.modules.metering": {
         "type": "Project",
         "dependencies": {
